@@ -1,0 +1,98 @@
+[gd_scene format=3 uid="uid://d1588s1rht5is"]
+
+[ext_resource type="Script" uid="uid://dd020336f3wxj" path="res://Scenes/level_three.gd" id="1_300rn"]
+[ext_resource type="PackedScene" uid="uid://pfmt2qdgm8dl" path="res://Scenes/floor_3.tscn" id="1_gwi7b"]
+[ext_resource type="PackedScene" uid="uid://ctkvujdfecatk" path="res://Scenes/player.tscn" id="2_rm1v0"]
+[ext_resource type="PackedScene" uid="uid://bgsm04wa6hvra" path="res://Scenes/ghost_lily.tscn" id="3_rm1v0"]
+[ext_resource type="PackedScene" uid="uid://chk371paiqxd2" path="res://Scenes/ghost_dialogue.tscn" id="5_h1s7m"]
+[ext_resource type="PackedScene" uid="uid://bp7724kyc27wi" path="res://Assets/Level_one/door/scene.gltf" id="6_h1s7m"]
+[ext_resource type="AudioStream" uid="uid://bjtjatvuotw3e" path="res://Assets/Horror SFX Volume 1 - Drones 1 OGG/Horror Pack 1/Drones/horror_01_drone_05.ogg" id="7_audio"]
+[ext_resource type="PackedScene" uid="uid://dmdy8355q7da5" path="res://Scenes/hunter.tscn" id="8_nljgw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nljgw"]
+size = Vector3(2.5, 2.2, 2.5)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_qfl2u"]
+size = Vector2(20, 16)
+
+[node name="level_three" type="Node3D" unique_id=837423816 node_paths=PackedStringArray("player", "lily", "dialogue", "door")]
+script = ExtResource("1_300rn")
+player = NodePath("Player")
+lily = NodePath("Ghost_Lily")
+dialogue = NodePath("GhostDialogue")
+door = NodePath("Sketchfab_Scene")
+
+[node name="BackgroundMusic" type="AudioStreamPlayer" parent="." unique_id=2132973606]
+stream = ExtResource("7_audio")
+volume_db = -8.0
+autoplay = true
+parameters/looping = true
+
+[node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.017355919, 0, -0.003106594)
+
+[node name="SafeZones" type="Node3D" parent="Floor_1" unique_id=1444535574]
+
+[node name="SafeZoneA" type="Area3D" parent="Floor_1/SafeZones" unique_id=160985653 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3000002, 0, -13.4)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneA" unique_id=1700267881]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("BoxShape3D_nljgw")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneA" unique_id=2063407694]
+transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
+mesh = SubResource("PlaneMesh_qfl2u")
+
+[node name="SafeZoneB" type="Area3D" parent="Floor_1/SafeZones" unique_id=1684432436 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 0, 6.6)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneB" unique_id=377213320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("BoxShape3D_nljgw")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneB" unique_id=270761837]
+transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
+mesh = SubResource("PlaneMesh_qfl2u")
+
+[node name="SafeZoneC" type="Area3D" parent="Floor_1/SafeZones" unique_id=1475856310 groups=["safe_zones"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13.6)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneC" unique_id=1527058875]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
+shape = SubResource("BoxShape3D_nljgw")
+
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneC" unique_id=1489221386]
+transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
+mesh = SubResource("PlaneMesh_qfl2u")
+
+[node name="Waypoints2" type="Node3D" parent="Floor_1" unique_id=1751016183]
+
+[node name="Waypoint1" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=1132909737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, -5)
+
+[node name="Waypoint2" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=913595474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, -5)
+
+[node name="Waypoint3" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=1571259983]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 6.5)
+
+[node name="Waypoint4" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=451152007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 11.5)
+
+[node name="Player" parent="." unique_id=810453740 instance=ExtResource("2_rm1v0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8525834, 0.000500679, -6.682734)
+
+[node name="Ghost_Lily" parent="." unique_id=1907053835 instance=ExtResource("3_rm1v0")]
+transform = Transform3D(0.009999993, 0, 1.1327228e-05, 0, 0.01, 0, -1.1327228e-05, 0, 0.009999993, 5.216584, 0.85604405, -10.83975)
+
+[node name="GhostDialogue" parent="." unique_id=350621711 instance=ExtResource("5_h1s7m")]
+
+[node name="Sketchfab_Scene" parent="." unique_id=1370934037 instance=ExtResource("6_h1s7m")]
+transform = Transform3D(0.011, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 2.2526178, 2.3593261, -14.631146)
+
+[node name="Hunter" parent="." unique_id=1801164652 instance=ExtResource("8_nljgw")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 2)

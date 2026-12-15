@@ -31,56 +31,58 @@ parameters/looping = true
 [node name="Floor_1" parent="." unique_id=2990764 instance=ExtResource("1_gwi7b")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.017355919, 0, -0.003106594)
 
-[node name="SafeZones" type="Node3D" parent="Floor_1" unique_id=1444535574]
+[node name="SafeZones" type="Node3D" parent="." unique_id=1444535574]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.017355919, 0, -0.003106594)
 
-[node name="SafeZoneA" type="Area3D" parent="Floor_1/SafeZones" unique_id=160985653 groups=["safe_zones"]]
+[node name="SafeZoneA" type="Area3D" parent="SafeZones" unique_id=160985653 groups=["safe_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3000002, 0, -13.4)
 collision_layer = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneA" unique_id=1700267881]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneA" unique_id=1700267881]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("BoxShape3D_nljgw")
 
-[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneA" unique_id=2063407694]
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="SafeZones/SafeZoneA" unique_id=2063407694]
 transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
 mesh = SubResource("PlaneMesh_qfl2u")
 
-[node name="SafeZoneB" type="Area3D" parent="Floor_1/SafeZones" unique_id=1684432436 groups=["safe_zones"]]
+[node name="SafeZoneB" type="Area3D" parent="SafeZones" unique_id=1684432436 groups=["safe_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.7, 0, 6.6)
 collision_layer = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneB" unique_id=377213320]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneB" unique_id=377213320]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("BoxShape3D_nljgw")
 
-[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneB" unique_id=270761837]
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="SafeZones/SafeZoneB" unique_id=270761837]
 transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
 mesh = SubResource("PlaneMesh_qfl2u")
 
-[node name="SafeZoneC" type="Area3D" parent="Floor_1/SafeZones" unique_id=1475856310 groups=["safe_zones"]]
+[node name="SafeZoneC" type="Area3D" parent="SafeZones" unique_id=1475856310 groups=["safe_zones"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 13.6)
 collision_layer = 0
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Floor_1/SafeZones/SafeZoneC" unique_id=1527058875]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SafeZones/SafeZoneC" unique_id=1527058875]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 shape = SubResource("BoxShape3D_nljgw")
 
-[node name="SafeZoneFloor" type="MeshInstance3D" parent="Floor_1/SafeZones/SafeZoneC" unique_id=1489221386]
+[node name="SafeZoneFloor" type="MeshInstance3D" parent="SafeZones/SafeZoneC" unique_id=1489221386]
 transform = Transform3D(0.11, 0, 0, 0, 1, 0, 0, 0, 0.14, 0, 0.02, 0)
 mesh = SubResource("PlaneMesh_qfl2u")
 
-[node name="Waypoints2" type="Node3D" parent="Floor_1" unique_id=1751016183]
+[node name="Waypoints2" type="Node3D" parent="." unique_id=1751016183]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.017355919, 0, -0.003106594)
 
-[node name="Waypoint1" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=1132909737]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, -5)
+[node name="Waypoint1" type="Marker3D" parent="Waypoints2" unique_id=1132909737]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 1, -12.7989235)
 
-[node name="Waypoint2" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=913595474]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, -5)
+[node name="Waypoint2" type="Marker3D" parent="Waypoints2" unique_id=913595474]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.064865, 1, -2.2282536)
 
-[node name="Waypoint3" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=1571259983]
+[node name="Waypoint3" type="Marker3D" parent="Waypoints2" unique_id=1571259983]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 1, 6.5)
 
-[node name="Waypoint4" type="Marker3D" parent="Floor_1/Waypoints2" unique_id=451152007]
+[node name="Waypoint4" type="Marker3D" parent="Waypoints2" unique_id=451152007]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1, 11.5)
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("2_rm1v0")]
@@ -96,3 +98,4 @@ transform = Transform3D(0.011, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 2.2526178, 2.359326
 
 [node name="Hunter" parent="." unique_id=1801164652 instance=ExtResource("8_nljgw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 2)
+visible = false

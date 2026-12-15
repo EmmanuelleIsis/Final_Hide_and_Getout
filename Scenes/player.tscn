@@ -6,14 +6,6 @@
 radius = 0.4
 height = 1.8
 
-[sub_resource type="CapsuleMesh" id="PlayerBodyMesh"]
-radius = 0.4
-height = 1.8
-
-[sub_resource type="SphereMesh" id="PlayerHeadMesh"]
-radius = 0.2
-height = 0.4
-
 [sub_resource type="StandardMaterial3D" id="PlayerBodyMaterial"]
 albedo_color = Color(0.07, 0.13, 0.19, 1)
 roughness = 0.9
@@ -39,12 +31,12 @@ script = ExtResource("1_v0iea")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7481379, 0)
 shape = SubResource("CapsuleShape3D_0nfyp")
 
-[node name="PlayerBody" type="MeshInstance3D" parent="."]
+[node name="PlayerBody" type="MeshInstance3D" parent="." unique_id=1167545071]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7481379, 0)
 material_override = SubResource("PlayerBodyMaterial")
 mesh = SubResource("PlayerBodyMesh")
 
-[node name="PlayerHead" type="MeshInstance3D" parent="."]
+[node name="PlayerHead" type="MeshInstance3D" parent="." unique_id=144016599]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
 material_override = SubResource("PlayerHeadMaterial")
 mesh = SubResource("PlayerHeadMesh")
@@ -53,9 +45,9 @@ mesh = SubResource("PlayerHeadMesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="Head" unique_id=1915217954]
-spring_length = 4.2
+spring_length = 2.5
 margin = 0.2
 
-[node name="Camera3D" type="Camera3D" parent="Head/SpringArm3D"]
-rotation = Vector3(-0.16, 0, 0)
+[node name="Camera3D" type="Camera3D" parent="Head/SpringArm3D" unique_id=748502919]
+transform = Transform3D(1, 0, 0, 0, 0.98722726, 0.15931821, 0, -0.15931821, 0.98722726, 0, 0, 0)
 current = true

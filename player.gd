@@ -28,14 +28,21 @@ func _ready() -> void:
 	_add_physical_key("jump", KEY_SPACE)
 	_add_physical_key("interact", KEY_E)
 	_add_physical_key("look_behind", KEY_R)
+	_add_physical_key("release_mouse", KEY_X)
 	_build_pause_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("release_mouse"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_viewport().set_input_as_handled()
+		return
+
 	if get_tree().paused or not controls_enabled:
 		return
 	if event.is_action_pressed("interact"):
 		interact_requested.emit()
+		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused:

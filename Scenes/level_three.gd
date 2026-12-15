@@ -279,6 +279,16 @@ func _ready() -> void:
 	if player.has_method("set_controls_enabled"):
 		player.call("set_controls_enabled", true)
 
+	if player.has_signal("interact_requested"):
+		if not player.is_connected(
+			"interact_requested",
+			_on_player_interact_requested
+		):
+			player.connect(
+				"interact_requested",
+				_on_player_interact_requested
+			)
+
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -708,25 +718,16 @@ func _input(event: InputEvent) -> void:
 
 		return
 
-	# E opens the exit keypad or interacts with Lily.
-	var interact_pressed := event.is_action_pressed("interact")
-
-	if event is InputEventKey:
-		if event.pressed and not event.echo:
-			if event.keycode == KEY_E or event.physical_keycode == KEY_E:
-				interact_pressed = true
-
-	if not interact_pressed:
+func _on_player_interact_requested() -> void:
+	if game_finished or keypad_open:
 		return
 
 	if _is_near_door():
 		_open_keypad()
-		get_viewport().set_input_as_handled()
 		return
 
 	if _is_near_lily():
 		_give_random_hint()
-		get_viewport().set_input_as_handled()
 
 
 # ==================================================
@@ -1040,7 +1041,7 @@ func _build_hud() -> void:
 	controls.text = (
 		"WASD / Arrows: Move    Mouse: Look    Space: Jump    "
 		+ "E: Interact    Hold R: Look Behind    "
-		+ "Click: Capture Mouse    ESC: Pause Menu"
+		+ "X: Release Mouse    Click: Capture Mouse    ESC: Pause Menu"
 	)
 	controls.position = Vector2(24, 176)
 	controls.size = Vector2(1400, 30)

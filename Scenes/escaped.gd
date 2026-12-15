@@ -67,6 +67,7 @@ func _ready() -> void:
 
 	_setup_3d_message()
 	_build_ending_ui()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	message_label.text = ""
 	story_label.text = ""
@@ -168,6 +169,33 @@ func _build_ending_ui() -> void:
 		Color(0.65, 0.7, 0.78, 1.0)
 	)
 	layout.add_child(footer_label)
+
+	var exit_button := Button.new()
+	exit_button.text = "EXIT"
+	exit_button.set_anchors_preset(Control.PRESET_CENTER)
+	exit_button.position = Vector2(-90, 215)
+	exit_button.size = Vector2(180, 52)
+	exit_button.add_theme_font_size_override("font_size", 20)
+	exit_button.add_theme_color_override("font_color", Color.WHITE)
+	exit_button.add_theme_color_override("font_hover_color", Color.WHITE)
+	exit_button.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+	var normal_style := StyleBoxFlat.new()
+	normal_style.bg_color = Color(0.12, 0.58, 0.28, 1.0)
+	normal_style.set_corner_radius_all(8)
+	exit_button.add_theme_stylebox_override("normal", normal_style)
+	exit_button.add_theme_stylebox_override("hover", normal_style)
+
+	var pressed_style := StyleBoxFlat.new()
+	pressed_style.bg_color = Color(0.12, 0.35, 0.85, 1.0)
+	pressed_style.set_corner_radius_all(8)
+	exit_button.add_theme_stylebox_override("pressed", pressed_style)
+	exit_button.pressed.connect(_on_exit_pressed)
+	ending_ui.add_child(exit_button)
+
+
+func _on_exit_pressed() -> void:
+	get_tree().quit()
 
 
 # ==================================================

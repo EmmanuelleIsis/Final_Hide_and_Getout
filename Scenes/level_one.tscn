@@ -297,9 +297,6 @@ shape = SubResource("BoxShape3D_tgw3l")
 
 [node name="Player" parent="." unique_id=810453740 instance=ExtResource("3_ik1yt")]
 transform = Transform3D(-0.8, 0, 0, 0, 0.8, 0, 0, 0, -0.8, -6.3125525, 0.21966243, 10.369293)
-speed = null
-jump_velocity = null
-mouse_sensitivity = null
 
 [node name="Ghost_Lily" parent="." unique_id=759067221 instance=ExtResource("13_lily")]
 transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, -4.5360255, 1.110162, 12.3)

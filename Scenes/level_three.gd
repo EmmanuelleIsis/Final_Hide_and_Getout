@@ -1040,7 +1040,7 @@ func _build_hud() -> void:
 	controls.text = (
 		"WASD / Arrows: Move    Mouse: Look    Space: Jump    "
 		+ "E: Interact    Hold R: Look Behind    "
-		+ "Click: Capture Mouse    ESC: Pause Menu"
+		+ "X: Release Mouse    Click: Capture Mouse    ESC: Pause Menu"
 	)
 	controls.position = Vector2(24, 176)
 	controls.size = Vector2(1400, 30)

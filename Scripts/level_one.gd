@@ -507,7 +507,8 @@ func _build_hud() -> void:
 	var controls_label := Label.new()
 	controls_label.text = (
 		"WASD / Arrows: move   Mouse: look   Space: jump   "
-		+ "E: interact   Hold R: look behind   Click: capture mouse   Esc: pause"
+		+ "E: interact   Hold R: look behind   X: release mouse   "
+		+ "Click: capture mouse   Esc: pause"
 	)
 	controls_label.position = Vector2(24, 176)
 	controls_label.size = Vector2(1200, 30)

@@ -43,13 +43,9 @@ const WARNING_MUSIC := preload(
 	"Ghost_Lily/NavigationAgent3D"
 ) as NavigationAgent3D
 
-@onready var door_leaf: MeshInstance3D = get_node_or_null(
-	"ExitDoor/DoorLeaf"
-) as MeshInstance3D
-
-@onready var door_blocker: CollisionShape3D = get_node_or_null(
-	"ExitDoor/Body/CollisionShape3D"
-) as CollisionShape3D
+var door_leaf: MeshInstance3D
+var door_blocker: CollisionShape3D
+var exit_door: Node3D
 
 var hunter: Node3D
 
@@ -107,6 +103,7 @@ const HINTS: Array[String] = [
 func _ready() -> void:
 	randomize()
 
+	_resolve_exit_door_nodes()
 	_build_hud()
 
 	_start_music(
@@ -125,13 +122,15 @@ func _ready() -> void:
 	if navigation_agent == null:
 		push_warning("Level Two: Lily's NavigationAgent3D was not found.")
 
+	if exit_door == null:
+		push_error("Level Two: ExitDoor was not found anywhere in the scene.")
+
 	if door_leaf == null:
-		push_error("Level Two: ExitDoor/DoorLeaf was not found.")
+		push_warning("Level Two: DoorLeaf mesh was not found.")
 
 	if door_blocker == null:
-		push_error("Level Two: ExitDoor/Body/CollisionShape3D was not found.")
+		push_warning("Level Two: Exit door collision shape was not found.")
 
-	# Resolve the Hunter before configuring it.
 	hunter = _resolve_hunter()
 
 	if hunter == null:
@@ -149,7 +148,6 @@ func _ready() -> void:
 			)
 			hunter = null
 
-	# Set up safe zones before configuring the Hunter.
 	_setup_safe_zones()
 
 	if safe_zones.is_empty():
@@ -158,7 +156,6 @@ func _ready() -> void:
 		selected_safe_zone = _find_closest_safe_zone()
 		_set_safe_zone_materials(false)
 
-	# Create Hunter warning audio.
 	warning_player = AudioStreamPlayer.new()
 	warning_player.name = "HunterWarning"
 	warning_player.volume_db = -10.0
@@ -169,7 +166,6 @@ func _ready() -> void:
 
 	add_child(warning_player)
 
-	# Initialize player controls.
 	if player.has_method("set_controls_enabled"):
 		player.call("set_controls_enabled", true)
 	else:
@@ -187,14 +183,15 @@ func _ready() -> void:
 				_on_player_interact_requested
 			)
 	else:
-		push_warning("Player does not have interact_requested signal.")
+		push_warning(
+			"Player does not have interact_requested signal. "
+			+ "Direct E-key interaction is enabled as a fallback."
+		)
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-	# Wait for the navigation map to become available.
 	await _prepare_navigation()
 
-	# Collect Hunter patrol waypoints.
 	var patrol_points: Array[Marker3D] = []
 	var waypoints_node := get_node_or_null("Waypoints")
 
@@ -205,7 +202,6 @@ func _ready() -> void:
 	else:
 		push_warning("Level Two: Waypoints node was not found.")
 
-	# Configure Hunter with the correct player, safe zone and waypoints.
 	if hunter != null:
 		if not hunter.is_in_group("level_managed_hunters"):
 			hunter.add_to_group("level_managed_hunters")
@@ -222,25 +218,19 @@ func _ready() -> void:
 			patrol_points
 		)
 
-		# Give the Hunter the actual navigation map when supported.
 		var hunter_agent := _find_navigation_agent(hunter)
+		var hunter_map := _get_level_navigation_map()
 
-		if hunter_agent != null:
-			var level_map := _get_level_navigation_map()
-
-			if level_map.is_valid():
-				hunter_agent.set_navigation_map(level_map)
-				hunter_navigation_ready = true
+		if hunter_agent != null and hunter_map.is_valid():
+			hunter_agent.set_navigation_map(hunter_map)
+			hunter_navigation_ready = true
 
 		if hunter.has_method("prepare_level_navigation"):
-			var level_map := _get_level_navigation_map()
-
-			if level_map.is_valid():
+			if hunter_map.is_valid():
 				hunter.call(
 					"prepare_level_navigation",
-					level_map
+					hunter_map
 				)
-
 				hunter_navigation_ready = true
 
 		_set_hunter_safe_zone()
@@ -262,6 +252,58 @@ func _ready() -> void:
 	)
 
 	_refresh_prompt()
+
+
+# ---------------------------------------------------------
+# EXIT DOOR RESOLUTION
+# ---------------------------------------------------------
+
+func _resolve_exit_door_nodes() -> void:
+	exit_door = _find_node_by_name(self, "ExitDoor") as Node3D
+
+	if exit_door == null:
+		push_warning("Could not find a Node3D named ExitDoor.")
+		return
+
+	door_leaf = _find_node_by_name(exit_door, "DoorLeaf") as MeshInstance3D
+
+	door_blocker = _find_collision_shape(
+		exit_door
+	)
+
+	print("Exit door resolved: ", exit_door.get_path())
+
+
+func _find_node_by_name(root: Node, target_name: String) -> Node:
+	if root == null:
+		return null
+
+	if root.name == target_name:
+		return root
+
+	for child in root.get_children():
+		var found := _find_node_by_name(child, target_name)
+
+		if found != null:
+			return found
+
+	return null
+
+
+func _find_collision_shape(root: Node) -> CollisionShape3D:
+	if root == null:
+		return null
+
+	if root is CollisionShape3D:
+		return root as CollisionShape3D
+
+	for child in root.get_children():
+		var found := _find_collision_shape(child)
+
+		if found != null:
+			return found
+
+	return null
 
 
 # ---------------------------------------------------------
@@ -303,7 +345,6 @@ func _prepare_navigation() -> void:
 	navigation_ready = true
 	hunter_navigation_ready = true
 
-	# Make Lily use the level's navigation map.
 	if navigation_agent != null:
 		navigation_agent.set_navigation_map(navigation_map)
 
@@ -355,16 +396,13 @@ func _find_navigation_agent(root: Node) -> NavigationAgent3D:
 func _setup_safe_zones() -> void:
 	safe_zones.clear()
 
-	# Reuse any safe zones already present in the scene.
 	for node in get_tree().get_nodes_in_group("safe_zones"):
 		if node is Area3D and is_ancestor_of(node):
 			safe_zones.append(node as Area3D)
 
-	# Generate zones only when the scene has none.
 	if safe_zones.is_empty() and generate_safe_zones_if_missing:
 		_generate_safe_zones()
 
-	# Ensure every zone has the expected collision and visuals.
 	for zone in safe_zones:
 		_prepare_safe_zone(zone)
 
@@ -377,8 +415,7 @@ func _generate_safe_zones() -> void:
 	add_child(generated_safe_zone_container)
 
 	var created_positions: Array[Vector3] = []
-
-	var exit_node := get_node_or_null("ExitDoor") as Node3D
+	var exit_node := exit_door
 
 	var attempts := 0
 	var max_attempts := safe_zone_count * 40
@@ -395,17 +432,14 @@ func _generate_safe_zones() -> void:
 			randf_range(safe_zone_min_z, safe_zone_max_z)
 		)
 
-		# Avoid generating zones directly beside the player.
 		if player != null:
 			if _xz_distance(candidate, player.global_position) < safe_zone_avoid_player_distance:
 				continue
 
-		# Avoid generating zones directly beside the exit.
 		if exit_node != null:
 			if _xz_distance(candidate, exit_node.global_position) < safe_zone_avoid_exit_distance:
 				continue
 
-		# Keep zones separated from one another.
 		var too_close := false
 
 		for existing_position in created_positions:
@@ -418,8 +452,6 @@ func _generate_safe_zones() -> void:
 
 		created_positions.append(candidate)
 
-	# If the level is too small for the requested separation,
-	# use additional random positions rather than failing completely.
 	while created_positions.size() < safe_zone_count:
 		created_positions.append(
 			Vector3(
@@ -434,14 +466,10 @@ func _generate_safe_zones() -> void:
 		zone.name = "GeneratedSafeZone_%d" % (i + 1)
 
 		generated_safe_zone_container.add_child(zone)
-
-		# Positions are converted from world space to the container's local space.
 		zone.global_position = created_positions[i]
-
 		zone.add_to_group("safe_zones")
 
 		safe_zones.append(zone)
-
 		_prepare_safe_zone(zone)
 
 	print("Level Two generated ", safe_zones.size(), " safe zones.")
@@ -454,12 +482,9 @@ func _prepare_safe_zone(zone: Area3D) -> void:
 	zone.add_to_group("safe_zones")
 	zone.monitoring = true
 	zone.monitorable = true
-
-	# Ensure the zone can detect the Player's default collision layer.
 	zone.collision_layer = 2
 	zone.collision_mask = 1
 
-	# Create a collision shape if the scene does not already have one.
 	var collision := zone.get_node_or_null(
 		"CollisionShape3D"
 	) as CollisionShape3D
@@ -476,7 +501,6 @@ func _prepare_safe_zone(zone: Area3D) -> void:
 
 	collision.position = Vector3(0.0, 1.25, 0.0)
 
-	# Create the glowing floor.
 	var floor_visual := zone.get_node_or_null(
 		"SafeZoneFloor"
 	) as MeshInstance3D
@@ -490,13 +514,8 @@ func _prepare_safe_zone(zone: Area3D) -> void:
 	floor_mesh.size = Vector3(3.0, 0.06, 3.0)
 
 	floor_visual.mesh = floor_mesh
-	floor_visual.position = Vector3(
-		0.0,
-		0.04,
-		0.0
-	)
+	floor_visual.position = Vector3(0.0, 0.04, 0.0)
 
-	# Create the glowing border.
 	var ring := zone.get_node_or_null(
 		"SafeZoneRing"
 	) as MeshInstance3D
@@ -513,7 +532,6 @@ func _prepare_safe_zone(zone: Area3D) -> void:
 	ring.mesh = torus
 	ring.position = Vector3(0.0, 0.12, 0.0)
 
-	# Add green light.
 	var zone_light := zone.get_node_or_null(
 		"SafeZoneLight"
 	) as OmniLight3D
@@ -534,7 +552,6 @@ func _find_closest_safe_zone() -> Area3D:
 		return null
 
 	var closest_zone: Area3D = safe_zones[0]
-
 	var closest_distance := player.global_position.distance_squared_to(
 		closest_zone.global_position
 	)
@@ -620,7 +637,6 @@ func _hunter_player_is_hidden() -> bool:
 		if hunter.has_method("is_player_in_safe_zone"):
 			return bool(hunter.call("is_player_in_safe_zone"))
 
-	# Fallback: check whether the Player overlaps a safe zone.
 	if player == null:
 		return false
 
@@ -665,7 +681,6 @@ func _process(delta: float) -> void:
 					0.55,
 					viewport.scaling_3d_scale - 0.1
 				)
-
 				low_fps_samples = 0
 
 		elif current_fps > 45:
@@ -677,7 +692,6 @@ func _process(delta: float) -> void:
 					0.85,
 					viewport.scaling_3d_scale + 0.05
 				)
-
 				high_fps_samples = 0
 
 		else:
@@ -726,15 +740,29 @@ func _physics_process(delta: float) -> void:
 # ---------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("ui_cancel"):
-		return
+	# Direct E-key interaction. Does not depend on Player signals.
+	if event is InputEventKey:
+		var key_event := event as InputEventKey
 
-	if puzzle_open:
-		_close_puzzle()
-	elif player != null and player.has_method("toggle_pause_menu"):
-		player.call("toggle_pause_menu")
+		if (
+			key_event.pressed
+			and not key_event.echo
+			and key_event.keycode == KEY_E
+		):
+			if not level_complete and not puzzle_open:
+				if _is_near_exit():
+					_open_puzzle()
+					get_viewport().set_input_as_handled()
+					return
 
-	get_viewport().set_input_as_handled()
+	# Escape closes the puzzle first, otherwise toggles pause.
+	if event.is_action_pressed("ui_cancel"):
+		if puzzle_open:
+			_close_puzzle()
+		elif player != null and player.has_method("toggle_pause_menu"):
+			player.call("toggle_pause_menu")
+
+		get_viewport().set_input_as_handled()
 
 
 func _on_player_interact_requested() -> void:
@@ -846,7 +874,6 @@ func _build_hud() -> void:
 	dialogue_label.hide()
 	hud.add_child(dialogue_label)
 
-	# Exit puzzle.
 	puzzle_panel = PanelContainer.new()
 	puzzle_panel.set_anchors_preset(Control.PRESET_CENTER)
 	puzzle_panel.position = Vector2(-320, -190)
@@ -1088,9 +1115,7 @@ func _set_safe_zone_materials(player_hidden: bool) -> void:
 		if marker == null:
 			continue
 
-		# Every safe zone stays green.
 		var material := StandardMaterial3D.new()
-
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.albedo_color = Color(0.12, 0.95, 0.32, 0.75)
 		material.emission_enabled = true
@@ -1100,7 +1125,6 @@ func _set_safe_zone_materials(player_hidden: bool) -> void:
 
 		marker.material_override = material
 
-		# Keep the ring green too.
 		var ring := zone.get_node_or_null(
 			"SafeZoneRing"
 		) as MeshInstance3D
@@ -1206,7 +1230,11 @@ func _show_lily_message(message: String, duration: float) -> void:
 # ---------------------------------------------------------
 
 func _open_puzzle() -> void:
-	if player == null:
+	if player == null or level_complete:
+		return
+
+	if not _is_near_exit():
+		status_label.text = "Move closer to the exit door."
 		return
 
 	puzzle_open = true
@@ -1247,16 +1275,16 @@ func _submit_answer(answer: String) -> void:
 		return
 
 	if answer != EXIT_CODE:
-		feedback_label.text = (
-			"Incorrect. Read the clue from top to bottom."
-		)
-
+		feedback_label.text = "Incorrect. Read the clue from top to bottom."
 		answer_input.select_all()
 		return
 
+	# Resolve the door again in case the scene structure changed.
+	_resolve_exit_door_nodes()
+
 	if door_leaf == null or door_blocker == null:
 		feedback_label.text = "The exit door is not configured correctly."
-		push_error("Level Two: Exit door nodes are missing.")
+		push_error("Level Two: Exit door mesh or collision nodes are missing.")
 		return
 
 	level_complete = true
@@ -1290,21 +1318,52 @@ func _submit_answer(answer: String) -> void:
 
 	await tween.finished
 
+	if not is_inside_tree():
+		return
+
 	status_label.text = "The exit is open. Loading the next floor..."
 
-	completion_label.text = (
-		"EXIT UNLOCKED\nLoading Level Three..."
-	)
-
+	completion_label.text = "EXIT UNLOCKED\nLoading Level Three..."
 	completion_label.show()
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	await get_tree().create_timer(1.0).timeout
 
-	var scene_error := get_tree().change_scene_to_file(
-		LEVEL_THREE_SCENE
-	)
+	if not is_inside_tree():
+		return
+
+	if not ResourceLoader.exists(LEVEL_THREE_SCENE):
+		level_complete = false
+		completion_label.hide()
+
+		status_label.text = (
+			"Level Three scene was not found: " + LEVEL_THREE_SCENE
+		)
+
+		push_error("Missing scene file: " + LEVEL_THREE_SCENE)
+
+		if player != null and player.has_method("set_controls_enabled"):
+			player.call("set_controls_enabled", true)
+
+		return
+
+	var packed_scene := load(LEVEL_THREE_SCENE) as PackedScene
+
+	if packed_scene == null:
+		level_complete = false
+		completion_label.hide()
+
+		status_label.text = "Level Three could not be loaded."
+
+		push_error("Could not load PackedScene: " + LEVEL_THREE_SCENE)
+
+		if player != null and player.has_method("set_controls_enabled"):
+			player.call("set_controls_enabled", true)
+
+		return
+
+	var scene_error := get_tree().change_scene_to_packed(packed_scene)
 
 	if scene_error != OK:
 		level_complete = false
@@ -1316,8 +1375,7 @@ func _submit_answer(answer: String) -> void:
 		)
 
 		push_error(
-			"Could not load %s (error %d)."
-			% [LEVEL_THREE_SCENE, scene_error]
+			"Could not change to Level Three (error %d)." % scene_error
 		)
 
 		if player != null and player.has_method("set_controls_enabled"):
@@ -1352,9 +1410,13 @@ func _update_hint_button() -> void:
 # ---------------------------------------------------------
 
 func _is_near_exit() -> bool:
-	var exit_door := get_node_or_null("NavigationRegion3D/ExitDoor") as Node3D
+	if player == null:
+		return false
 
-	if player == null or exit_door == null:
+	if exit_door == null or not is_instance_valid(exit_door):
+		_resolve_exit_door_nodes()
+
+	if exit_door == null:
 		return false
 
 	return (
@@ -1366,6 +1428,9 @@ func _is_near_exit() -> bool:
 
 
 func _refresh_prompt() -> void:
+	if prompt_label == null:
+		return
+
 	if puzzle_open or level_complete:
 		prompt_label.hide()
 

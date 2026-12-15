@@ -18,7 +18,7 @@ class_name HunterAnimator
 @export var idle_animation: StringName = &"Idle"
 @export var walk_animation: StringName = &"Walking"
 @export var chase_animation: StringName = &"Running"
-@export var attack_animation: StringName = &"attack"
+@export var attack_animation: StringName = &"Attack"
 
 # ==================================================
 # SETTINGS
@@ -29,7 +29,7 @@ class_name HunterAnimator
 @export_range(0.0, 1.0, 0.05)
 var crossfade_time: float = 0.2
 
-@export var debug_animations: bool = false
+@export var debug_animations: bool = true
 
 # ==================================================
 # INTERNAL STATE
@@ -51,6 +51,11 @@ func _ready() -> void:
 			"HUNTER ANIMATOR: Could not find an AnimationPlayer."
 		)
 		return
+
+	print(
+		"HUNTER ANIMATOR: Available animations: ",
+		anim_player.get_animation_list()
+	)
 
 	_validate_animations()
 	animations_ready = true
@@ -122,6 +127,9 @@ func play_animation(animation_name: StringName) -> bool:
 		_find_animation_player()
 
 	if anim_player == null:
+		push_error(
+			"HUNTER ANIMATOR: AnimationPlayer is unavailable."
+		)
 		return false
 
 	if not anim_player.has_animation(animation_name):
@@ -195,7 +203,7 @@ func play_attack() -> void:
 # ==================================================
 
 func stop_animation() -> void:
-	if anim_player == null:
+	if anim_player == null or not is_instance_valid(anim_player):
 		return
 
 	anim_player.stop()
@@ -207,7 +215,7 @@ func stop_animation() -> void:
 # ==================================================
 
 func get_current_animation() -> StringName:
-	if anim_player == null:
+	if anim_player == null or not is_instance_valid(anim_player):
 		return &""
 
 	return anim_player.current_animation

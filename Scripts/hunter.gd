@@ -1,3 +1,4 @@
+
 extends CharacterBody3D
 
 signal player_caught
@@ -152,7 +153,9 @@ var animation_player: AnimationPlayer
 var idle_animation: StringName = &"Idle"
 var walking_animation: StringName = &"Walking"
 var running_animation: StringName = &"Running"
-var attack_animation: StringName = &"attack"
+
+# Correct animation name from AnimationPlayer.
+var attack_animation: StringName = &"Attack"
 
 var current_animation: StringName = &""
 
@@ -205,7 +208,6 @@ func _ready() -> void:
 
 	if hunt_started and not hunt_stopped:
 		start_hunt()
-		print()
 
 
 # ==================================================
@@ -252,12 +254,14 @@ func _validate_animations() -> void:
 				"HUNTER: Missing animation: ",
 				animation_name
 			)
+		elif debug_navigation:
+			print(
+				"HUNTER: Found animation: ",
+				animation_name
+			)
 
 
 func play_hunter_animation(animation_name: StringName) -> void:
-	if hunter_animator == null:
-		return
-
 	if animation_player == null:
 		return
 
@@ -272,7 +276,7 @@ func play_hunter_animation(animation_name: StringName) -> void:
 		return
 
 	current_animation = animation_name
-	hunter_animator.play_animation(animation_name)
+	animation_player.play(animation_name)
 
 
 # ==================================================
@@ -505,7 +509,6 @@ func _move_toward_world_position(
 		desired_velocity.z,
 		accel_speed * delta
 	)
-	print("velocity: " +str(velocity))
 
 	rotate_towards(direction, delta)
 
@@ -557,7 +560,6 @@ func handle_walking_state(delta: float) -> void:
 		_begin_chasing()
 		return
 
-	# No random idle pauses: keep patrolling.
 	if is_waiting:
 		is_waiting = false
 
@@ -586,8 +588,6 @@ func _reach_waypoint() -> void:
 		current_state = State.IDLE
 		return
 
-	# Immediately select the next waypoint.
-	# The last waypoint loops back to the first.
 	set_next_waypoint()
 
 
@@ -711,7 +711,6 @@ func handle_chasing_state(delta: float) -> void:
 		return_to_patrol()
 		return
 
-	# The Hunter must actually see the player.
 	if enable_player_detection and not can_see_player():
 		return_to_patrol()
 		return
@@ -721,7 +720,6 @@ func handle_chasing_state(delta: float) -> void:
 
 	var distance := to_player.length()
 
-	# Attack only when very close.
 	if enable_attack and distance <= attack_range:
 		_stop_horizontal_movement(delta)
 
@@ -757,7 +755,6 @@ func handle_chasing_state(delta: float) -> void:
 	if moved:
 		play_hunter_animation(running_animation)
 	else:
-		# Never play Running when the Hunter is stationary.
 		_stop_horizontal_movement(delta)
 		play_hunter_animation(idle_animation)
 
@@ -810,6 +807,7 @@ func start_attack() -> void:
 
 	if (
 		animation_player != null
+		and is_instance_valid(animation_player)
 		and animation_player.has_animation(attack_animation)
 	):
 		attack_uses_animation_signal = true
@@ -818,23 +816,26 @@ func start_attack() -> void:
 			attack_animation
 		)
 
-		# Backup timer is longer than the animation.
 		attack_timer = maxf(
-			attack_clip.length + 1.0,
+			attack_clip.length + 0.5,
 			0.5
 		)
 
-		if hunter_animator != null:
-			hunter_animator.play_attack()
+		# Play the correctly named Attack animation.
+		animation_player.play(attack_animation)
+		current_animation = attack_animation
 
 		if debug_navigation:
-			print("HUNTER: Attack animation started.")
+			print(
+				"HUNTER: Playing attack animation: ",
+				attack_animation
+			)
 
 	else:
 		attack_timer = maxf(attack_duration, 0.1)
 
 		push_warning(
-			"HUNTER: Animation 'attack' not found. "
+			"HUNTER: Animation 'Attack' not found. "
 			+ "Using timer fallback."
 		)
 
@@ -853,8 +854,6 @@ func handle_attacking_state(delta: float) -> void:
 
 	attack_timer -= delta
 
-	# Normally, animation_finished will end the attack.
-	# This is only a backup.
 	if attack_timer <= 0.0:
 		finish_attack()
 
@@ -863,7 +862,10 @@ func _on_animation_finished(anim_name: StringName) -> void:
 	if current_state != State.ATTACKING:
 		return
 
-	if attack_uses_animation_signal and anim_name == attack_animation:
+	if anim_name == attack_animation:
+		if debug_navigation:
+			print("HUNTER: Attack animation finished.")
+
 		finish_attack()
 
 
@@ -879,8 +881,8 @@ func finish_attack() -> void:
 	current_state = State.END
 	velocity = Vector3.ZERO
 
-	if hunter_animator != null:
-		hunter_animator.stop_animation()
+	if animation_player != null:
+		animation_player.stop()
 
 	if player != null and is_instance_valid(player):
 		for node in player.find_children(

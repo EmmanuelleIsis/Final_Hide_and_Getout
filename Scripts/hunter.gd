@@ -2,6 +2,8 @@ extends CharacterBody3D
 
 signal player_caught
 
+const MENU_SCENE := "res://Scenes/menu.tscn"
+
 enum State {
 	IDLE,
 	WALKING,
@@ -897,6 +899,13 @@ func finish_attack() -> void:
 
 	show_game_over()
 	player_caught.emit()
+
+	var scene_error := get_tree().change_scene_to_file(MENU_SCENE)
+	if scene_error != OK:
+		push_error(
+			"Could not load %s after the player was caught (error %d)."
+			% [MENU_SCENE, scene_error]
+		)
 
 
 func disable_player_collisions(node: Node) -> void:

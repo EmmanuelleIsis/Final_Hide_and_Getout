@@ -794,7 +794,8 @@ func _build_hud() -> void:
 	var controls := Label.new()
 	controls.text = (
 		"WASD / Arrows: move   Mouse: look   Space: jump   "
-		+ "E: interact   Hold R: look behind   Click: capture mouse   Esc: pause menu"
+		+ "E: interact   Hold R: look behind   X: release mouse   "
+		+ "Click: capture mouse   Esc: pause menu"
 	)
 	controls.position = Vector2(24, 176)
 	controls.size = Vector2(1200, 30)
@@ -1351,7 +1352,7 @@ func _update_hint_button() -> void:
 # ---------------------------------------------------------
 
 func _is_near_exit() -> bool:
-	var exit_door := get_node_or_null("ExitDoor") as Node3D
+	var exit_door := get_node_or_null("NavigationRegion3D/ExitDoor") as Node3D
 
 	if player == null or exit_door == null:
 		return false

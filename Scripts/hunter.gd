@@ -1,8 +1,10 @@
+
 extends CharacterBody3D
 
 signal player_caught
 
 const MENU_SCENE := "res://Scenes/menu.tscn"
+const HUNTER_PATH_HEIGHT_OFFSET: float = -0.6
 
 enum State {
 	IDLE,
@@ -154,7 +156,8 @@ var animation_player: AnimationPlayer
 var idle_animation: StringName = &"Idle"
 var walking_animation: StringName = &"Walking"
 var running_animation: StringName = &"Running"
-var attack_animation: StringName = &"attack"
+
+@export var attack_animation: StringName = &"StealthAssassination"
 
 var current_animation: StringName = &""
 
@@ -207,7 +210,6 @@ func _ready() -> void:
 
 	if hunt_started and not hunt_stopped:
 		start_hunt()
-		print()
 
 
 # ==================================================
@@ -291,11 +293,25 @@ func _setup_navigation_agent() -> void:
 		nav_agent.name = "NavigationAgent3D"
 		add_child(nav_agent)
 
+	_apply_navigation_settings()
+
+
+func _apply_navigation_settings() -> void:
+	if nav_agent == null:
+		return
+
 	nav_agent.path_desired_distance = 0.35
 	nav_agent.target_desired_distance = 0.5
 	nav_agent.path_max_distance = 1.5
 	nav_agent.radius = 0.35
+	nav_agent.path_height_offset = HUNTER_PATH_HEIGHT_OFFSET
 	nav_agent.debug_enabled = debug_navigation
+
+	if debug_navigation:
+		print(
+			"HUNTER: Navigation settings applied. Offset = ",
+			nav_agent.path_height_offset
+		)
 
 
 # ==================================================
@@ -304,6 +320,10 @@ func _setup_navigation_agent() -> void:
 
 func _try_initialize_navigation() -> bool:
 	if nav_agent == null:
+		_setup_navigation_agent()
+
+	if not is_instance_valid(nav_agent):
+		nav_ready = false
 		return false
 
 	var map_rid := nav_agent.get_navigation_map()
@@ -316,7 +336,9 @@ func _try_initialize_navigation() -> bool:
 		nav_ready = false
 		return false
 
+	_apply_navigation_settings()
 	nav_ready = true
+
 	return true
 
 
@@ -330,6 +352,7 @@ func prepare_level_navigation(map_rid: RID) -> bool:
 
 	nav_ready = false
 	nav_agent.set_navigation_map(map_rid)
+	_apply_navigation_settings()
 
 	for attempt in range(180):
 		if not is_inside_tree():
@@ -361,6 +384,7 @@ func _set_navigation_target(world_target: Vector3) -> bool:
 	_using_direct_movement = false
 
 	if nav_agent == null:
+		nav_ready = false
 		_using_direct_movement = direct_movement_fallback
 		return false
 
@@ -376,14 +400,16 @@ func _set_navigation_target(world_target: Vector3) -> bool:
 		_using_direct_movement = direct_movement_fallback
 		return false
 
-	nav_ready = true
-
 	var closest_point := NavigationServer3D.map_get_closest_point(
 		map_rid,
 		world_target
 	)
 
 	nav_agent.target_position = closest_point
+	nav_ready = true
+
+	if debug_navigation:
+		print("HUNTER: Target set to ", closest_point)
 
 	return true
 
@@ -404,8 +430,11 @@ func _navigation_has_path() -> bool:
 
 
 func _get_movement_target(fallback_position: Vector3) -> Vector3:
-	if _using_direct_movement or not _navigation_has_path():
+	if _using_direct_movement:
 		return fallback_position
+
+	if not _navigation_has_path():
+		return global_position
 
 	return nav_agent.get_next_path_position()
 
@@ -507,7 +536,6 @@ func _move_toward_world_position(
 		desired_velocity.z,
 		accel_speed * delta
 	)
-	print("velocity: " +str(velocity))
 
 	rotate_towards(direction, delta)
 
@@ -559,7 +587,6 @@ func handle_walking_state(delta: float) -> void:
 		_begin_chasing()
 		return
 
-	# No random idle pauses: keep patrolling.
 	if is_waiting:
 		is_waiting = false
 
@@ -570,17 +597,18 @@ func handle_walking_state(delta: float) -> void:
 
 	var next_position := _get_movement_target(target_position)
 
+	if next_position.distance_to(global_position) <= 0.35:
+		_reach_waypoint()
+		return
+
 	var moved := _move_toward_world_position(
 		next_position,
 		walk_speed,
 		delta
 	)
 
-	if not moved:
-		_reach_waypoint()
-		return
-
-	play_hunter_animation(walking_animation)
+	if moved:
+		play_hunter_animation(walking_animation)
 
 
 func _reach_waypoint() -> void:
@@ -588,8 +616,6 @@ func _reach_waypoint() -> void:
 		current_state = State.IDLE
 		return
 
-	# Immediately select the next waypoint.
-	# The last waypoint loops back to the first.
 	set_next_waypoint()
 
 
@@ -713,7 +739,6 @@ func handle_chasing_state(delta: float) -> void:
 		return_to_patrol()
 		return
 
-	# The Hunter must actually see the player.
 	if enable_player_detection and not can_see_player():
 		return_to_patrol()
 		return
@@ -723,7 +748,6 @@ func handle_chasing_state(delta: float) -> void:
 
 	var distance := to_player.length()
 
-	# Attack only when very close.
 	if enable_attack and distance <= attack_range:
 		_stop_horizontal_movement(delta)
 
@@ -759,19 +783,12 @@ func handle_chasing_state(delta: float) -> void:
 	if moved:
 		play_hunter_animation(running_animation)
 	else:
-		# Never play Running when the Hunter is stationary.
 		_stop_horizontal_movement(delta)
 		play_hunter_animation(idle_animation)
 
 
 func return_to_patrol() -> void:
 	if hunt_stopped:
-		return
-
-	if enable_safe_zone and is_player_in_any_safe_zone():
-		current_state = State.WALKING
-		_stop_horizontal_movement(0.1)
-		_begin_patrol()
 		return
 
 	current_state = State.WALKING
@@ -806,38 +823,49 @@ func start_attack() -> void:
 
 	velocity.x = 0.0
 	velocity.z = 0.0
+	velocity.y = 0.0
 
 	_attack_finished = false
 	attack_uses_animation_signal = false
 
-	if (
-		animation_player != null
-		and animation_player.has_animation(attack_animation)
-	):
+	var selected_attack: StringName = &""
+
+	if animation_player != null:
+		if animation_player.has_animation(attack_animation):
+			selected_attack = attack_animation
+		elif animation_player.has_animation(&"StealthAssassination"):
+			selected_attack = &"StealthAssassination"
+		elif animation_player.has_animation(&"Attack"):
+			selected_attack = &"Attack"
+		elif animation_player.has_animation(&"attack"):
+			selected_attack = &"attack"
+
+	if animation_player != null and selected_attack != &"":
+		attack_animation = selected_attack
+
+		var attack_clip: Animation = animation_player.get_animation(
+			selected_attack
+		)
+
+		attack_timer = maxf(attack_clip.length + 1.0, 0.5)
 		attack_uses_animation_signal = true
 
-		var attack_clip := animation_player.get_animation(
-			attack_animation
-		)
+		current_animation = selected_attack
 
-		# Backup timer is longer than the animation.
-		attack_timer = maxf(
-			attack_clip.length + 1.0,
-			0.5
-		)
-
-		if hunter_animator != null:
-			hunter_animator.play_attack()
+		animation_player.play(selected_attack)
 
 		if debug_navigation:
-			print("HUNTER: Attack animation started.")
+			print(
+				"HUNTER: Playing attack animation: ",
+				selected_attack
+			)
 
 	else:
 		attack_timer = maxf(attack_duration, 0.1)
 
 		push_warning(
-			"HUNTER: Animation 'attack' not found. "
-			+ "Using timer fallback."
+			"HUNTER: No attack animation found. "
+			+ "Using attack timer fallback."
 		)
 
 
@@ -855,8 +883,6 @@ func handle_attacking_state(delta: float) -> void:
 
 	attack_timer -= delta
 
-	# Normally, animation_finished will end the attack.
-	# This is only a backup.
 	if attack_timer <= 0.0:
 		finish_attack()
 
@@ -883,6 +909,8 @@ func finish_attack() -> void:
 
 	if hunter_animator != null:
 		hunter_animator.stop_animation()
+	elif animation_player != null:
+		animation_player.stop()
 
 	if player != null and is_instance_valid(player):
 		for node in player.find_children(
@@ -901,6 +929,7 @@ func finish_attack() -> void:
 	player_caught.emit()
 
 	var scene_error := get_tree().change_scene_to_file(MENU_SCENE)
+
 	if scene_error != OK:
 		push_error(
 			"Could not load %s after the player was caught (error %d)."
@@ -969,7 +998,9 @@ func can_see_player() -> bool:
 		return true
 
 	var eye_position := global_position + Vector3.UP * eye_height
-	var player_position := player.global_position + Vector3.UP * player_eye_height
+	var player_position := (
+		player.global_position + Vector3.UP * player_eye_height
+	)
 
 	var query := PhysicsRayQueryParameters3D.create(
 		eye_position,

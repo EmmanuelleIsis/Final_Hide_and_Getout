@@ -1,6 +1,8 @@
 
 extends Node3D
 
+const INSTRUCTIONS_POPUP_SCRIPT = preload("res://Scripts/instructions_popup.gd")
+
 # ==================================================
 # LILY STATES
 # ==================================================
@@ -129,7 +131,6 @@ const EXIT_HINTS: Array[String] = [
 var hud: CanvasLayer
 var status_label: Label
 var hunter_indicator_label: Label
-var instructions_label: Label
 var fps_label: Label
 var prompt_label: Label
 var puzzle_panel: PanelContainer
@@ -996,28 +997,14 @@ func _build_hud() -> void:
 	hud.layer = 5
 	add_child(hud)
 
-	# Objective information.
-	instructions_label = Label.new()
-	instructions_label.text = (
+	var instructions_popup = INSTRUCTIONS_POPUP_SCRIPT.new()
+	instructions_popup.set("instructions_text", (
 		"OBJECTIVE\n"
 		+ "1. Stay with Lily and ask her for planetary clues.\n"
 		+ "2. Watch for the Hunter indicator and move with Lily to the green safe zone.\n"
 		+ "3. Reach the exit and answer the escape question with the four-digit code."
-	)
-	instructions_label.position = Vector2(24, 18)
-	instructions_label.size = Vector2(1080, 106)
-	instructions_label.add_theme_font_size_override("font_size", 16)
-	instructions_label.add_theme_color_override(
-		"font_color",
-		Color(0.91, 0.95, 1.0)
-	)
-	instructions_label.add_theme_color_override(
-		"font_shadow_color",
-		Color(0.015, 0.025, 0.05, 0.9)
-	)
-	instructions_label.add_theme_constant_override("shadow_offset_x", 1)
-	instructions_label.add_theme_constant_override("shadow_offset_y", 1)
-	hud.add_child(instructions_label)
+	))
+	hud.add_child(instructions_popup)
 
 	# Status information.
 	status_label = Label.new()

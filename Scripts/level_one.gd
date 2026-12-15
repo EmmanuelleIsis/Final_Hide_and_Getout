@@ -1,5 +1,7 @@
 extends Node3D
 
+const INSTRUCTIONS_POPUP_SCRIPT = preload("res://Scripts/instructions_popup.gd")
+
 enum HunterState {
 	IDLE,
 	WALKING,
@@ -88,7 +90,6 @@ var status_label: Label
 var lily_warning_label: Label
 var hunter_indicator_label: Label
 var prompt_label: Label
-var instructions_label: Label
 var fps_label: Label
 
 var puzzle_panel: PanelContainer
@@ -494,33 +495,14 @@ func _build_hud() -> void:
 	hunter_indicator_label.hide()
 	hud.add_child(hunter_indicator_label)
 
-	instructions_label = Label.new()
-	instructions_label.text = (
+	var instructions_popup = INSTRUCTIONS_POPUP_SCRIPT.new()
+	instructions_popup.set("instructions_text", (
 		"OBJECTIVE\n"
 		+ "1. Find the wall sign marked LOST.\n"
 		+ "2. Count L, O, S, then T in its sentence (ignore case); enter the four counts at the exit.\n"
 		+ "3. Follow the HUNTER marker; hold R to look behind; hide in the green zone if Lily warns you."
-	)
-	instructions_label.position = Vector2(24, 18)
-	instructions_label.size = Vector2(1080, 106)
-	instructions_label.add_theme_font_size_override("font_size", 16)
-	instructions_label.add_theme_color_override(
-		"font_color",
-		Color(0.91, 0.95, 1.0)
-	)
-	instructions_label.add_theme_color_override(
-		"font_shadow_color",
-		Color(0.015, 0.025, 0.05, 0.9)
-	)
-	instructions_label.add_theme_constant_override(
-		"shadow_offset_x",
-		1
-	)
-	instructions_label.add_theme_constant_override(
-		"shadow_offset_y",
-		1
-	)
-	hud.add_child(instructions_label)
+	))
+	hud.add_child(instructions_popup)
 
 	var controls_label := Label.new()
 	controls_label.text = (

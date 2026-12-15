@@ -4,6 +4,7 @@ extends CharacterBody3D
 signal player_caught
 
 const MENU_SCENE := "res://Scenes/menu.tscn"
+const LEVEL_THREE_SCENE := "res://Scenes/level_three.tscn"
 const HUNTER_PATH_HEIGHT_OFFSET: float = -0.6
 
 enum State {
@@ -927,6 +928,13 @@ func finish_attack() -> void:
 
 	show_game_over()
 	player_caught.emit()
+
+	var current_scene := get_tree().current_scene
+	if (
+		current_scene != null
+		and current_scene.scene_file_path == LEVEL_THREE_SCENE
+	):
+		return
 
 	var scene_error := get_tree().change_scene_to_file(MENU_SCENE)
 
